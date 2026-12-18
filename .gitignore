@@ -33,3 +33,8 @@ cmake_install.cmake
 *.elf
 *.hex
 *.log
+
+# Local credentials and generated previews / packages
+/main/hal/mqtt_local.h
+/out/
+/apps/coblux/mesh-mobile-preview.png

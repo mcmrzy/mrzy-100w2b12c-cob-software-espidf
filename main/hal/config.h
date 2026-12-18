@@ -16,55 +16,60 @@ extern "C" {
 #include <stdint.h>
 #include <stdbool.h>
 #include <stddef.h>
+#include "board_pins.h"
 
 /* ======================== 引脚定义 ======================== */
 
-/* 使能 PWM（总亮度） */
-#define PIN_EN_PWM          12
-
-/* 暖白 PWM */
-#define PIN_WPWM            10
-
-/* 冷白 PWM */
-#define PIN_YPWM            11
-
-/* 风扇使能 */
-#define PIN_FAN_EN          46
-
-/* 风扇 PWM */
-#define PIN_FAN_PWM         9
-
 /* 编码器1（主编码器 - 色温/亮度） */
-#define EC1_A               39
-#define EC1_B               38
-#define EC1_KEY             0
+#define EC1_A               PIN_EC1_A
+#define EC1_B               PIN_EC1_B
+#define EC1_KEY             PIN_EC1_KEY
 
-/* 编码器2（副编码器） */
-#define EC2_A               37
-#define EC2_B               36
-#define EC2_KEY             35
+/* 编码器输入总开关 */
+#define ENCODER_INPUT_ENABLED   1
 
-/* 使能按键 */
-#define PIN_EN_KEY          3
+/* EC1 接 IO39(A)/IO38(B)/IO0(KEY): 都是空闲 GPIO(IO39 是 MTCK, 但内置
+ * USB-JTAG 控制台没有占用引脚复用, 可当普通 GPIO; IO0 是 strapping 脚,
+ * 复位时必须为高, 靠外部上拉保证)。 */
 
-/* 蜂鸣器 */
-#define PIN_BUZZER          13
+/* EC2（第二编码器 - 色温），使用独立的输入引脚。 */
+#define EC2_ENABLED             1
 
-/* ADC 通道 */
-#define PIN_AD_BUS          6   /* 总线电压 */
-#define PIN_AD_BAT          7   /* 电池电压 */
-#define PIN_AD_LDR          5   /* 光敏电阻 */
-#define PIN_AD_RT           4   /* NTC 温度 */
-#define PIN_AD_I_IN         1   /* 输入电流 */
-#define PIN_AD_I_BAT        2   /* 电池电流 */
+#if EC2_ENABLED
+#define EC2_A               PIN_EC2_A
+#define EC2_B               PIN_EC2_B
+#define EC2_KEY             PIN_EC2_KEY
+#endif
 
 /* ======================== LED 参数 ======================== */
 
-#define EN_PWM_FREQ         15000   /* 使能 PWM 频率 (Hz, >10k) */
-#define WY_PWM_FREQ         32000   /* 暖白/冷白 互补 PWM 频率 (Hz) */
+/* 亮度调光 PWM (EN_PWM, IO9)
+ * 驱动器规格: DIM 频率必须落在 4kHz~16kHz, 不得低于 1kHz、不得高于 32kHz。
+ * 取 8kHz(居中, 兼顾响应速度与线性度)。
+ * EN_PWM_INVERT: 1 = 反相调光(占空比取反)。仅当"亮度 0% 时灯反而全亮"时才置 1。 */
+#define EN_PWM_FREQ         8000    /* 亮度 PWM 频率 (Hz) —— 必须在 4k~16k */
+#define EN_PWM_INVERT       0       /* 1 = 反相调光 (0% -> 满占空比) */
+#define WY_PWM_FREQ         31250   /* 与 8 kHz EN_PWM 错相，避免低亮度偏色 */
 #define WY_DEAD_TIME_NS     200     /* W/Y 死区时间 (ns) */
-#define PWM_RESOLUTION      10      /* PWM 分辨率 (bit) */
-#define PWM_MAX             1023    /* PWM 最大值 (2^10 - 1) */
+#define RGB_PWM_FREQ        31250   /* EN 脉冲在 4 ms 内覆盖 32 个 RGB 相位 */
+#define RGB_PWM_TEST_FREQ   10000   /* RGB A/B 诊断用，重启恢复默认频率 */
+#define PWM_RESOLUTION      13      /* EN PWM 分辨率，8 kHz 下使用 80 MHz APB */
+#define PWM_MAX             ((1U << PWM_RESOLUTION) - 1U)
+/* 保留按 10-bit 标定的占空比上限，再换算到 EN 的实际分辨率。 */
+#define EN_PWM_DUTY_SCALE ((PWM_MAX + 1U) / 1024U)
+#define EN_PWM_MAX_DUTY_TICKS (787U * EN_PWM_DUTY_SCALE)  /* 512 × 100 W / 65 W，向下取整 */
+/* Hi6000B EN/DIM 转模拟调流。用 ±3% 驱动精度和 1% IFB 电阻估初始上限。 */
+#define RGB_IFB_REF_MV       200U
+#define RGB_IFB_RESISTOR_MOHM 50U
+#define RGB_PEAK_LIMIT_MA    700U
+#define RGB_EN_PWM_MAX_DUTY_TICKS \
+    (((RGB_PEAK_LIMIT_MA * 1024ULL * 99U * RGB_IFB_RESISTOR_MOHM) / \
+      (RGB_IFB_REF_MV * 1000ULL * 103U)) * EN_PWM_DUTY_SCALE)
+/* COB 规格书在 350mA 下的典型光通量为 G 3200lm、B 500lm。
+ * 以蓝光为参照，混色绿色权重取 500 / 3200 ≈ 16%。 */
+#define RGB_GREEN_MIX_PERCENT 16U
+#define RGB_GREEN_MIX_MIN_PERCENT 1U
+#define RGB_GREEN_MIX_MAX_PERCENT 100U
 
 #define CCT_MIN             2700    /* 最小色温 (K) */
 #define CCT_MAX             6500    /* 最大色温 (K) */
@@ -74,6 +79,10 @@ extern "C" {
 #define BRT_MIN             0       /* 最小亮度 (%) */
 #define BRT_MAX             100     /* 最大亮度 (%) */
 #define BRT_DEFAULT         0       /* 默认亮度 (%) - 初始为0，避免启动时大电流 */
+
+/* 上电安全: 1 = 开机强制亮度 0%, 不采用 NVS 里保存的亮度值。
+ * 调试/烧机阶段建议保持 1, 避免上次存的高亮度一上电就满功率。 */
+#define BRT_BOOT_ZERO       1
 
 /* ======================== WiFi 配置 ======================== */
 
@@ -93,11 +102,8 @@ extern "C" {
 
 #define BLE_DEVICE_NAME     "COB-LED"
 
-/* ======================== BMP280 配置 ======================== */
-
-#define BMP280_SCL_PIN      8       /* I2C SCL */
-#define BMP280_SDA_PIN      18      /* I2C SDA */
-#define BMP280_ADDR         0x76    /* I2C 地址 (SDO 接地) */
+/* ======================== I2C ======================== */
+/* 原理图 SDA=GPIO21 / SCL=GPIO47，由 board_pins.h 定义。 */
 
 /* ======================== 传感器参数 ======================== */
 
@@ -109,10 +115,6 @@ extern "C" {
 #define CURRENT_GAIN        50.0f       /* 电流放大增益 */
 #define CURRENT_SCALE_FACTOR   2.0f    /* 电流校准因子 */
 
-#define LDR_DARK_THRESHOLD      500     /* 光敏暗阈值 */
-#define LDR_BRIGHT_THRESHOLD    2500    /* 光敏亮阈值 */
-#define AUTO_BRIGHT_INTERVAL    5000    /* 自动亮度调节间隔 (ms) */
-
 /* ======================== 温度保护 ======================== */
 
 #define TEMP_WARN           70      /* 温度警告阈值 (°C) */
@@ -121,7 +123,6 @@ extern "C" {
 /* ======================== ADC 分压 ======================== */
 
 #define ADC_BUS_SCALE       6.1f    /* 总线电压分压比 */
-#define ADC_BAT_SCALE       5.1f    /* 电池电压分压比 */
 
 /* ======================== 蜂鸣器 ======================== */
 

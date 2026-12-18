@@ -16,6 +16,7 @@ extern "C" {
 #include <stdint.h>
 #include <stdbool.h>
 #include "config.h"
+#include "esp_err.h"
 
 /* ======================== Settings 结构体 ======================== */
 
@@ -28,6 +29,7 @@ extern "C" {
 typedef struct {
     uint16_t colorTemp;       /**< 色温 (2700 ~ 6500 K), 默认 CCT_DEFAULT */
     uint8_t  brightness;      /**< 亮度 (0 ~ 100 %), 默认 BRT_DEFAULT */
+    uint8_t  fanSpeed;        /**< 风扇速度 (0 ~ 100 %), 默认 100 */
     uint16_t buzzerFreq;      /**< 蜂鸣器频率 (Hz), 默认 BUZZER_MIN_FREQ */
     uint8_t  buzzerDuty;      /**< 蜂鸣器占空比, 默认 32 */
     bool     autoBright;      /**< 自动亮度开关, 默认 false */
@@ -70,8 +72,22 @@ void storage_load(Settings &s);
  */
 void storage_save(const Settings &s);
 
+uint8_t storage_load_rgb_green(void);
+esp_err_t storage_save_rgb_green(uint8_t percent);
+
 #ifdef __cplusplus
 }
+
+struct RgbGreenCurve;
+struct RgbPulseProfile;
+RgbGreenCurve storage_load_rgb_green_curve();
+esp_err_t storage_save_rgb_green_curve(const RgbGreenCurve &curve);
+bool storage_load_rgb_manual_curve();
+esp_err_t storage_save_rgb_manual_curve(bool enabled);
+uint8_t storage_load_rgb_anchor();
+esp_err_t storage_save_rgb_anchor(uint8_t level);
+RgbPulseProfile storage_load_rgb_pulse_profile();
+esp_err_t storage_save_rgb_pulse_profile(const RgbPulseProfile &profile);
 #endif
 
 #endif /* STORAGE_H */

@@ -1,6 +1,8 @@
 #pragma once
 
 #include "lvgl.h"
+#include "ui_layout.h"
+#include "cct_color.h"
 
 /* ======================== 科技暗色主题色彩 ======================== */
 
@@ -26,13 +28,13 @@
 #define FONT_LARGE      (&lv_font_montserrat_20)
 #define FONT_XLARGE     (&lv_font_montserrat_24)
 
-/* ======================== 页面尺寸 ======================== */
+/* ======================== 页面尺寸 (横屏 320x172) ======================== */
 
-#define SCREEN_W        240
-#define SCREEN_H        320
-#define STATUS_BAR_H    28
-#define PAGE_Y          STATUS_BAR_H
-#define PAGE_H          (SCREEN_H - STATUS_BAR_H)
+#define SCREEN_W        UI_SCREEN_W
+#define SCREEN_H        UI_SCREEN_H
+#define STATUS_BAR_H    UI_STATUS_H
+#define PAGE_Y          UI_BODY_Y
+#define PAGE_H          UI_BODY_H
 
 /* ======================== 通用样式工具 ======================== */
 
@@ -53,20 +55,11 @@ static inline void style_label(lv_obj_t *lbl, lv_color_t color, const lv_font_t 
     lv_obj_set_style_text_font(lbl, font, 0);
 }
 
-/* 色温→颜色映射 (2700K琥珀 → 4500K暖白 → 6500K蓝白) */
+/* 色温→颜色 (由黑体近似公式算出: 2700K 暖黄 → 6500K 近白) */
 static inline lv_color_t cct_to_color(uint16_t cct)
 {
-    static const lv_color_t cols[] = {
-        lv_color_hex(0xFF9B3A),  /* 2700K */
-        lv_color_hex(0xFFF5E6),  /* 4500K */
-        lv_color_hex(0xD4E2FF),  /* 6500K */
-    };
-    if (cct <= 2700) return cols[0];
-    if (cct >= 6500) return cols[2];
-    if (cct <= 4500)
-        return lv_color_mix(cols[0], cols[1], (uint8_t)((cct - 2700) * 255 / 1800));
-    else
-        return lv_color_mix(cols[1], cols[2], (uint8_t)((cct - 4500) * 255 / 2000));
+    const CctRgb rgb = cct_to_rgb(cct);
+    return lv_color_make(rgb.r, rgb.g, rgb.b);
 }
 
 /* 创建一个标准 lv_arc 仪表盘 (270°范围, 居中放置) */

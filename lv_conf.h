@@ -4,9 +4,9 @@
 
 // ==================== LVGL 配置 ====================
 
-// 显示配置
-#define LV_HOR_RES_MAX          240
-#define LV_VER_RES_MAX          320
+// 显示配置 (1.47" ST7789 172x320, 默认横屏 320x172)
+#define LV_HOR_RES_MAX          320
+#define LV_VER_RES_MAX          172
 #define LV_COLOR_DEPTH          16
 #define LV_COLOR_16_SWAP        1   // ESP32小端序，需要交换高低字节
 

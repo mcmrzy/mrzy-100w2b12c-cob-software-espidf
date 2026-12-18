@@ -3,24 +3,21 @@ idf_component_register(
         "main.cpp"
         "storage/storage.cpp"
         "led/led_control.cpp"
+        "led/rgb_cal_console.cpp"
+        "led/rgb_pulse_output.cpp"
         "sensor/sensors.cpp"
+        "system/audio.cpp"
         "display/st7789v.cpp"
         "display/lvgl_disp.cpp"
         "display/lvgl_indev.cpp"
         "display/lvgl_ui.cpp"
         "display/ui_page_mgr.cpp"
-        "display/ui_dashboard.cpp"
-        "display/ui_control.cpp"
-        "display/ui_sensors.cpp"
-        "display/ui_settings.cpp"
-        # "network/web_ui.cpp"      /* 暂时禁用 */
-        # "network/ble_ui.cpp"      /* 暂时禁用 */
-        # "network/mqtt_client.cpp" /* 暂时禁用 */
-        # "network/espnow.cpp"      /* 暂时禁用 */
-        # "system/sleep.cpp"        /* 暂时禁用 */
-        # "system/ota.cpp"          /* 暂时禁用 */
-        # "system/app_console.cpp"  /* 暂时禁用 */
-        # "system/audio.cpp"        /* 暂时禁用 */
+        "display/ui_single.cpp"
+        "network/web_ui.cpp"
+        "network/light_mesh.cpp"
+        "network/mesh_gateway.cpp"
+        "network/coblux_ble.cpp"
+        "network/mqtt_client.c"
     INCLUDE_DIRS
         "."
         "hal"
@@ -29,15 +26,27 @@ idf_component_register(
         "sensor"
         "display"
         "network"
-        "system"
     REQUIRES
         esp_timer
         esp_event
         esp_wifi
+        mqtt
         esp_system
         nvs_flash
         driver
         esp_driver_mcpwm
         esp_adc
         lvgl__lvgl
+        espressif__mdns
+        json
+    PRIV_REQUIRES
+        bt
+        esp_app_format
+        console
+        esp_http_server
+        mbedtls
+        esp_driver_i2c
+        esp_driver_i2s
+        esp_driver_rmt
+        espressif__esp_codec_dev
 )

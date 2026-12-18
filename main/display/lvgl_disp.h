@@ -9,9 +9,10 @@ extern "C" {
 #endif
 
 /**
- * @brief LVGL display buffer size in pixels (240 * 10 lines, 需要约 4.8KB RAM)
+ * @brief LVGL display buffer size in pixels
+ *        (横屏 320 宽 x 10 行, RGB565 需要约 6.4KB RAM)
  */
-#define LVGL_DISP_BUF_SIZE  (240 * 10)
+#define LVGL_DISP_BUF_SIZE  (320 * 10)
 
 /**
  * @brief Initialize LVGL display driver with ST7789V

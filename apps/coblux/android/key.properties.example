@@ -1,0 +1,6 @@
+# Copy to key.properties and reference your own existing production keystore.
+# Never commit keystore files or completed key.properties.
+storeFile=
+storePassword=
+keyAlias=
+keyPassword=
